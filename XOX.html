@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X-O-X Arena</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #10121c;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.game {
+  width: 95%;
+  max-width: 430px;
+  text-align: center;
+  background: #1b1e2b;
+  padding: 25px;
+  border-radius: 20px;
+}
+h1 { font-size: 36px; }
+.modes {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+button {
+  cursor: pointer;
+  border: 1px solid white;
+  border-radius: 10px;
+  padding: 12px;
+  color: white;
+  background: #303548;
+  font-size: 15px;
+}
+.modes button { flex: 1; }
+button.active { background: #167d55; }
+#board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin: 20px auto;
+}
+.cell {
+  aspect-ratio: 1;
+  background: #292e40;
+  border: 2px solid white;
+  border-radius: 10px;
+  font-size: 55px;
+  font-weight: bold;
+}
+.cell.x { color: #49a9ff; }
+.cell.o { color: #ffbf50; }
+#message {
+  min-height: 28px;
+  font-size: 20px;
+  font-weight: bold;
+}
+#restart {
+  width: 100%;
+  background: #167d55;
+  margin-top: 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="game">
+  <h1>⚔️ X-O-X ARENA</h1>
+
+  <div class="modes">
+    <button id="one" class="active" onclick="setMode(1)">
+      🤖 1 Player
+    </button>
+    <button id="two" onclick="setMode(2)">
+      👥 2 Player
+    </button>
+  </div>
+
+  <div id="message">Növbə: X</div>
+  <div id="board"></div>
+
+  <button id="restart" onclick="restart()">
+    🔄 Yenidən başla
+  </button>
+</div>
+
+<script>
+let board = Array(9).fill("");
+let turn = "X";
+let mode = 1;
+let gameOver = false;
+
+const wins = [
+ [0,1,2],[3,4,5],[6,7,8],
+ [0,3,6],[1,4,7],[2,5,8],
+ [0,4,8],[2,4,6]
+];
+
+const boardElement = document.getElementById("board");
+const message = document.getElementById("message");
+
+function render() {
+ boardElement.innerHTML = "";
+
+ board.forEach((value, i) => {
+   const cell = document.createElement("button");
+   cell.className = "cell " + value.toLowerCase();
+   cell.textContent = value;
+   cell.onclick = () => play(i);
+   cell.disabled = !!value || gameOver;
+   boardElement.appendChild(cell);
+ });
+}
+
+function winner(b) {
+ for (const line of wins) {
+   if (b[line[0]] &&
+       b[line[0]] === b[line[1]] &&
+       b[line[1]] === b[line[2]]) {
+     return b[line[0]];
+   }
+ }
+ return null;
+}
+
+function check(b) {
+ const w = winner(b);
+
+ if (w) {
+   gameOver = true;
+   message.textContent =
+     (w === "O" && mode === 1
+       ? "🤖 Robot qalib gəldi!"
+       : w + " qalib gəldi! 🎉");
+ } else if (b.every(Boolean)) {
+   gameOver = true;
+   message.textContent = "Heç-heçə!";
+ }
+
+ return !!w || b.every(Boolean);
+}
+
+function play(i) {
+ if (board[i] || gameOver) return;
+
+ if (mode === 2) {
+   board[i] = turn;
+
+   if (!check(board)) {
+     turn = turn === "X" ? "O" : "X";
+     message.textContent = "Növbə: " + turn;
+   }
+
+   render();
+   return;
+ }
+
+ board[i] = "X";
+
+ if (check(board)) {
+   render();
+   return;
+ }
+
+ turn = "O";
+ message.textContent = "🤖 Robot düşünür...";
+ render();
+
+ setTimeout(robotMove, 400);
+}
+
+function robotMove() {
+ if (gameOver) return;
+
+ let free = board
+   .map((v,i) => v === "" ? i : -1)
+   .filter(i => i !== -1);
+
+ // Robotun qələbə gedişi
+ let move = free.find(i => {
+   let b = [...board];
+   b[i] = "O";
+   return winner(b) === "O";
+ });
+
+ // X-in qələbəsinin qarşısını al
+ if (move === undefined) {
+   move = free.find(i => {
+     let b = [...board];
+     b[i] = "X";
+     return winner(b) === "X";
+   });
+ }
+
+ // Mərkəzi seç
+ if (move === undefined && free.includes(4)) {
+   move = 4;
+ }
+
+ // Digər boş xanalar
+ if (move === undefined) {
+   move = free[Math.floor(Math.random() * free.length)];
+ }
+
+ board[move] = "O";
+
+ if (!check(board)) {
+   turn = "X";
+   message.textContent = "Növbə: X";
+ }
+
+ render();
+}
+
+function setMode(n) {
+ mode = n;
+ document.getElementById("one").classList.toggle("active", n === 1);
+ document.getElementById("two").classList.toggle("active", n === 2);
+ restart();
+}
+
+function restart() {
+ board = Array(9).fill("");
+ turn = "X";
+ gameOver = false;
+ message.textContent = "Növbə: X";
+ render();
+}
+
+render();
+</script>
+
+</body>
+</html>
